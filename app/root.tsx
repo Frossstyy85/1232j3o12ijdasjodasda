@@ -1,13 +1,19 @@
+import { useEffect } from "react";
 import {
   isRouteErrorResponse,
+  Link,
   Links,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
+  useNavigate,
 } from "react-router";
+import { ArrowLeftRightIcon } from "lucide-react";
 
 import type { Route } from "./+types/root";
+import { Button } from "~/components/ui/button";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
@@ -42,7 +48,46 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const switchTo = location.pathname.startsWith("/dashboard")
+    ? "/"
+    : "/dashboard";
+
+  useEffect(() => {
+    function switchPage(event: KeyboardEvent) {
+      const target = event.target;
+      const isTyping =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLElement && target.isContentEditable);
+
+      if (isTyping || event.key.toLowerCase() !== "x") return;
+
+      navigate(switchTo);
+    }
+
+    window.addEventListener("keydown", switchPage);
+
+    return () => window.removeEventListener("keydown", switchPage);
+  }, [navigate, switchTo]);
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="icon"
+        asChild
+        className="fixed top-10 right-8 z-50 bg-background/95 shadow-sm backdrop-blur transition hover:scale-105"
+      >
+        <Link to={switchTo} aria-label="Switch page">
+          <ArrowLeftRightIcon className="size-5" />
+        </Link>
+      </Button>
+      <Outlet />
+    </>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
